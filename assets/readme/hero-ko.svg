@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="380" viewBox="0 0 1200 380"
+     role="img" aria-labelledby="title desc">
+  <title id="title">haema</title>
+  <desc id="desc">haema, 로컬에서만 동작하는 개인 context engine. 가르친 것을 agent가 기억합니다. 오른쪽에서는 Slack thread, agent 세션, 노트 수정 이력이 claim 카드 하나를 가리킵니다: 내 이름으로 commit, co-author 줄 없이. 이유는 개인 repo이고, 근거는 세션 2개에서 바로잡은 3번입니다.</desc>
+
+  <rect width="1200" height="380" rx="24" fill="#13244B"/>
+
+  <!-- title block -->
+  <g id="title-block" transform="translate(72 0)"
+     font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif">
+    <text x="2" y="84" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+          font-size="18" letter-spacing="3.5" fill="#9AA5CE">PERSONAL CONTEXT ENGINE · LOCAL ONLY</text>
+
+    <text x="0" y="160" font-size="68" font-weight="700" letter-spacing="-1.5" fill="#FDF4E2">haema</text>
+    <text x="214" y="158" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+          font-size="20" fill="#9AA5CE">해마 · hippocampus</text>
+
+    <text x="2" y="226" font-size="30" fill="#E9DDC4">가르친 것을</text>
+    <g transform="translate(2 276)">
+      <text x="0" y="0" font-size="30" font-weight="600" fill="#FDF4E2">agent가 기억합니다.</text>
+      <!-- motif: terracotta hand-drawn ellipse -->
+      <path d="M352 -28 C 286 -46, 30 -44, -10 -20 C -34 -4, 12 16, 160 15 C 280 14, 360 4, 352 -14"
+            fill="none" stroke="#C1734B" stroke-width="4" stroke-linecap="round"/>
+    </g>
+
+    <text x="2" y="334" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+          font-size="18" fill="#9AA5CE">Slack · 노트 · agent 세션 → 근거가 있는 claim</text>
+  </g>
+
+  <!-- proof: originals point into one claim -->
+  <g id="project-proof" transform="translate(628 58)"
+     font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif">
+
+    <!-- source chips (originals stay with the crawlers) -->
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18">
+      <rect x="0" y="14" width="176" height="52" rx="12" fill="#1B2F5C" stroke="#33487A" stroke-width="1.5"/>
+      <text x="18" y="47" fill="#C9D0EA"># thread</text>
+      <rect x="0" y="100" width="176" height="52" rx="12" fill="#1B2F5C" stroke="#33487A" stroke-width="1.5"/>
+      <text x="18" y="133" fill="#C9D0EA">› 세션</text>
+      <rect x="0" y="186" width="176" height="52" rx="12" fill="#1B2F5C" stroke="#33487A" stroke-width="1.5"/>
+      <text x="18" y="219" fill="#C9D0EA">¶ 노트 수정</text>
+    </g>
+
+    <!-- index pointers -->
+    <g fill="none" stroke="#C1734B" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round">
+      <path d="M176 40 C 204 40, 206 96, 232 108"/>
+      <path d="M176 126 L 232 126"/>
+      <path d="M176 212 C 204 212, 206 156, 232 144"/>
+    </g>
+    <circle cx="232" cy="108" r="4" fill="#C1734B"/>
+    <circle cx="232" cy="126" r="4" fill="#C1734B"/>
+    <circle cx="232" cy="144" r="4" fill="#C1734B"/>
+
+    <!-- claim card -->
+    <rect x="236" y="4" width="300" height="252" rx="14" fill="#0A1530" opacity="0.6"/>
+    <rect x="236" y="0" width="300" height="252" rx="14" fill="#FCF8F0" stroke="#E3DACA" stroke-width="1.5"/>
+    <g transform="translate(260 0)">
+      <text x="0" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+            font-size="16" letter-spacing="2" fill="#C1734B">RULE · repo haema</text>
+      <text x="0" y="82" font-size="24" font-weight="700" fill="#322F29">내 이름으로 commit,</text>
+      <text x="0" y="112" font-size="24" font-weight="700" fill="#322F29">co-author 줄 없이</text>
+      <line x1="0" y1="134" x2="252" y2="134" stroke="#EDE4D3" stroke-width="1.5"/>
+      <text x="0" y="166" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" fill="#97907F">이유</text>
+      <text x="76" y="166" font-size="19" fill="#6B6355">개인 repo</text>
+      <text x="0" y="198" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" fill="#97907F">근거</text>
+      <text x="76" y="198" font-size="19" fill="#6B6355">바로잡음 3회</text>
+      <text x="76" y="224" font-size="19" fill="#6B6355">세션 2개</text>
+    </g>
+  </g>
+</svg>
