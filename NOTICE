@@ -1,0 +1,15 @@
+haema
+Copyright (c) 2026 haema contributors
+
+This product includes software from AutoRAG
+(https://github.com/Marker-Inc-Korea/AutoRAG), licensed under the Apache License 2.0.
+The vendored files are listed in vendor/autorag/UPSTREAM.md and the license is in vendor/autorag/LICENSE.
+The upstream NOTICE for AutoRAG reads, in the part that applies to the vendored code:
+
+  AutoRAG
+  Copyright (c) 2025 NomaDamas / Marker Inc.
+
+Third-party production dependencies:
+
+smol-toml
+License: BSD-3-Clause
