@@ -19,7 +19,7 @@
 
 ## Agents forget what you taught them
 
-You tell a coding agent to commit under your own name. Next session, you tell it again. The decision your team made in a Slack thread, the convention you keep fixing in review, the way you like a repo set up: all of it is written down somewhere, and none of it reaches the agent when it matters.
+You tell a coding agent to keep money in integer cents. Next session, it reaches for floats again. The decision your team made in a Slack thread, the convention you keep fixing in review, the way you like a repo set up: all of it is written down somewhere, and none of it reaches the agent when it matters.
 
 Search does not close the gap. A search result is a passage; an agent needs a rule it can act on, with the reason behind it, where it applies, and proof that you actually meant it.
 

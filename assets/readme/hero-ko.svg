@@ -2,7 +2,7 @@
      width="1200" height="380" viewBox="0 0 1200 380"
      role="img" aria-labelledby="title desc">
   <title id="title">haema</title>
-  <desc id="desc">haema, 로컬에서만 동작하는 개인 context engine. 가르친 것을 agent가 기억합니다. 오른쪽에서는 Slack thread, agent 세션, 노트 수정 이력이 claim 카드 하나를 가리킵니다: 내 이름으로 commit, co-author 줄 없이. 이유는 개인 repo이고, 근거는 세션 2개에서 바로잡은 3번입니다.</desc>
+  <desc id="desc">haema, 로컬에서만 동작하는 개인 context engine. 가르친 것을 agent가 기억합니다. 오른쪽에서는 Slack thread, agent 세션, 노트 수정 이력이 claim 카드 하나를 가리킵니다: payments repo에서 금액은 정수 cent로 저장한다는 결정. 이유는 반올림 버그이고, 근거는 thread 1개, 노트 1개, 세션 2개입니다.</desc>
 
   <rect width="1200" height="380" rx="24" fill="#13244B"/>
 
@@ -57,14 +57,14 @@
     <rect x="236" y="0" width="300" height="252" rx="14" fill="#FCF8F0" stroke="#E3DACA" stroke-width="1.5"/>
     <g transform="translate(260 0)">
       <text x="0" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
-            font-size="16" letter-spacing="2" fill="#C1734B">RULE · repo haema</text>
-      <text x="0" y="82" font-size="24" font-weight="700" fill="#322F29">내 이름으로 commit,</text>
-      <text x="0" y="112" font-size="24" font-weight="700" fill="#322F29">co-author 줄 없이</text>
+            font-size="16" letter-spacing="2" fill="#C1734B">DECISION · payments</text>
+      <text x="0" y="82" font-size="24" font-weight="700" fill="#322F29">금액은 정수 cent로</text>
+      <text x="0" y="112" font-size="24" font-weight="700" fill="#322F29">저장한다</text>
       <line x1="0" y1="134" x2="252" y2="134" stroke="#EDE4D3" stroke-width="1.5"/>
       <text x="0" y="166" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" fill="#97907F">이유</text>
-      <text x="76" y="166" font-size="19" fill="#6B6355">개인 repo</text>
+      <text x="76" y="166" font-size="19" fill="#6B6355">반올림 버그</text>
       <text x="0" y="198" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" fill="#97907F">근거</text>
-      <text x="76" y="198" font-size="19" fill="#6B6355">바로잡음 3회</text>
+      <text x="76" y="198" font-size="19" fill="#6B6355">thread 1개, 노트 1개,</text>
       <text x="76" y="224" font-size="19" fill="#6B6355">세션 2개</text>
     </g>
   </g>
