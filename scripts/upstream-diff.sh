@@ -42,4 +42,5 @@ if [ "$pinned" = "$target" ]; then
 	echo "Already at ${target}."
 	exit 0
 fi
-git --no-pager diff $stat "refs/upstream-tags/${pinned}" "refs/upstream-tags/${target}" -- "${paths[@]}"
+# Pathspecs are relative to the current directory: run from the root so the manifest paths match.
+git -C "$root" --no-pager diff $stat "refs/upstream-tags/${pinned}" "refs/upstream-tags/${target}" -- "${paths[@]}"

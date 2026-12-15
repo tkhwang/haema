@@ -520,7 +520,10 @@ export class CrawlerSidecar {
 		const upsert = this.db.prepare("insert or replace into sidecar_vec (message_key, hash, vec) values (?, ?, ?)");
 		this.transaction(() => {
 			for (const [index, row] of rows.entries()) {
-				upsert.run(row.key, row.hash, encodeVector(vectors?.[index] ?? []));
+				// haema patch: encodeVector([]) is a view over an empty Float32Array buffer, which node:sqlite 24.11 binds
+				// as NULL and the NOT NULL column rejects; a plain empty Uint8Array binds as an empty blob.
+				const vector = vectors?.[index];
+				upsert.run(row.key, row.hash, vector === undefined ? new Uint8Array(0) : encodeVector(vector));
 			}
 		});
 		this.lastSemantic = undefined;
