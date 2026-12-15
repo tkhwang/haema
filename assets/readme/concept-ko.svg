@@ -29,7 +29,7 @@
       <rect width="240" height="196" rx="16" fill="#FCF8F0" stroke="#E3DACA" stroke-width="1.5"/>
       <text x="22" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" letter-spacing="2" fill="#97907F">EPISODE</text>
       <text x="22" y="80" font-size="23" font-weight="700" fill="#322F29">일어난 일</text>
-      <text x="22" y="122" font-size="19" fill="#6B6355">Slack thread,</text>
+      <text x="22" y="122" font-size="19" fill="#6B6355">대화 thread,</text>
       <text x="22" y="150" font-size="19" fill="#6B6355">agent 세션,</text>
       <text x="22" y="178" font-size="19" fill="#6B6355">문서 수정</text>
     </g>

@@ -2,7 +2,7 @@
      width="1200" height="480" viewBox="0 0 1200 480"
      role="img" aria-labelledby="title desc">
   <title id="title">From what happened to what holds</title>
-  <desc id="desc">Four stages. Episode: what happened, such as a thread, a session or a doc revision. Observation: what it signals, such as a correction, a decision or a preference. Claim: what holds, with rule, why, scope and evidence. Briefing: what agents get, at session start or per prompt via MCP. haema sleep compiles the first three ahead of time; the briefing happens at task time. Your corrections flow back as new evidence. Originals stay in the crawlers; haema keeps the index.</desc>
+  <desc id="desc">Four stages. Episode: what happened, such as a chat thread, a session or a doc revision. Observation: what it signals, such as a correction, a decision or a preference. Claim: what holds, with rule, why, scope and evidence. Briefing: what agents get, at session start or per prompt via MCP. haema sleep compiles the first three ahead of time; the briefing happens at task time. Your corrections flow back as new evidence. Originals stay in the crawlers; haema keeps the index.</desc>
 
   <defs>
     <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" orient="auto-start-reverse">
@@ -29,7 +29,7 @@
       <rect width="240" height="196" rx="16" fill="#FCF8F0" stroke="#E3DACA" stroke-width="1.5"/>
       <text x="22" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" letter-spacing="2" fill="#97907F">EPISODE</text>
       <text x="22" y="80" font-size="23" font-weight="700" fill="#322F29">What happened</text>
-      <text x="22" y="122" font-size="19" fill="#6B6355">a thread,</text>
+      <text x="22" y="122" font-size="19" fill="#6B6355">a chat thread,</text>
       <text x="22" y="150" font-size="19" fill="#6B6355">a session,</text>
       <text x="22" y="178" font-size="19" fill="#6B6355">a doc revision</text>
     </g>

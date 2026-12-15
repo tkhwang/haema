@@ -1,7 +1,7 @@
 <p align="center"><a href="./README.md">English</a> | 한국어</p>
 
 <p align="center">
-  <img src="./assets/readme/hero-ko.svg" width="100%" alt="haema, 로컬에서만 동작하는 개인 context engine: 가르친 것을 agent가 기억합니다. Slack thread, agent 세션, 노트 수정 이력이 이유와 근거를 가진 claim 하나를 가리킵니다.">
+  <img src="./assets/readme/hero-ko.svg" width="100%" alt="haema, 로컬에서만 동작하는 개인 context engine: 가르친 것을 agent가 기억합니다. Slack thread, 카카오톡 대화, 캘린더 변경이 '월요일 10시 전에는 미팅을 잡지 않는다'는 claim 하나를 이유와 근거와 함께 가리킵니다.">
 </p>
 
 <p align="center">
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  Slack, 노트, agent 세션을 agent가 판단에 쓸 수 있는 기억으로 바꿉니다.<br>
+  대화, 일정, 노트, agent 세션을 agent가 판단에 쓸 수 있는 기억으로 바꿉니다.<br>
   모든 처리는 내 컴퓨터 안에서만 일어납니다.
 </p>
 
@@ -19,7 +19,7 @@
 
 ## agent는 가르친 것을 잊습니다
 
-coding agent에게 금액은 정수 cent로 다루라고 말합니다. 다음 세션에서 agent는 또 float을 꺼냅니다. 팀이 Slack thread에서 내린 결정, review 때마다 고치는 convention, repo를 꾸리는 나만의 방식은 모두 어딘가에 적혀 있지만, 정작 필요한 순간에 agent에게 닿지 않습니다.
+agent에게 월요일 오전은 아이 등원 시간이라고 말해 둡니다. 다음 주에 agent는 또 9시 미팅을 잡습니다. 가족과 카카오톡으로 나눈 이야기, 팀과 Slack thread에서 정한 것, 매번 옮기는 미팅, review 때마다 고치는 convention은 모두 어딘가에 적혀 있지만, 정작 필요한 순간에 agent에게 닿지 않습니다.
 
 검색만으로는 이 간극이 메워지지 않습니다. 검색 결과는 구절일 뿐입니다. agent에게 필요한 것은 바로 행동에 옮길 수 있는 규칙이고, 그 규칙의 이유, 적용되는 범위, 내가 정말 그렇게 생각한다는 근거까지 함께 있어야 합니다.
 
@@ -29,7 +29,7 @@ coding agent에게 금액은 정수 cent로 다루라고 말합니다. 다음 �
   <img src="./assets/readme/concept-ko.svg" width="100%" alt="네 단계: episode(일어난 일)에서 observation(드러난 신호)을 뽑고, 이것을 claim(유효한 지식)으로 모은 뒤, briefing으로 agent에게 전합니다. 앞의 세 단계는 haema sleep이 미리 컴파일하고, 바로잡은 기록은 새 근거로 돌아옵니다. 원문은 crawler에 그대로 둡니다.">
 </p>
 
-- **Episode**: 일어난 일을 통째로 담습니다. Slack thread 하나, agent 세션에서 요청부터 해결까지의 구간, 문서 한 번의 수정이 각각 하나의 episode입니다.
+- **Episode**: 일어난 일을 통째로 담습니다. Slack이나 카카오톡 thread 하나, 캘린더 일정 변경 하나, agent 세션에서 요청부터 해결까지의 구간, 문서 한 번의 수정이 각각 하나의 episode입니다.
 - **Observation**: episode 안의 신호 하나입니다. 바로잡음, 결정, 선호 표현, 누군가 직접 보여 준 절차가 여기에 해당합니다.
 - **Claim**: 어디서 무엇이 유효한지입니다. 짧은 진술에 *이유*, 예외, 적용 범위, 그리고 근거가 된 모든 observation으로 가는 링크가 붙습니다. 내가 확인한 claim은 **rule**, 반복해서 관찰된 claim은 **default**, 추론만 된 claim은 **hint**입니다.
 - **Briefing**: 지금 할 일에 중요한 claim 몇 개를 골라, 세션을 시작할 때나 prompt마다 agent에게 건넵니다.

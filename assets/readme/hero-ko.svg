@@ -2,7 +2,7 @@
      width="1200" height="380" viewBox="0 0 1200 380"
      role="img" aria-labelledby="title desc">
   <title id="title">haema</title>
-  <desc id="desc">haema, 로컬에서만 동작하는 개인 context engine. 가르친 것을 agent가 기억합니다. 오른쪽에서는 Slack thread, agent 세션, 노트 수정 이력이 claim 카드 하나를 가리킵니다: payments repo에서 금액은 정수 cent로 저장한다는 결정. 이유는 반올림 버그이고, 근거는 thread 1개, 노트 1개, 세션 2개입니다.</desc>
+  <desc id="desc">haema, 로컬에서만 동작하는 개인 context engine. 가르친 것을 agent가 기억합니다. 오른쪽에서는 Slack thread, 카카오톡 대화, 캘린더 변경이 claim 카드 하나를 가리킵니다: 월요일 10시 전에는 미팅을 잡지 않는다는 개인 선호. 이유는 아이 등원이고, 근거는 대화 1개, thread 1개, 옮긴 미팅 3번입니다.</desc>
 
   <rect width="1200" height="380" rx="24" fill="#13244B"/>
 
@@ -25,7 +25,7 @@
     </g>
 
     <text x="2" y="334" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
-          font-size="18" fill="#9AA5CE">Slack · 노트 · agent 세션 → 근거가 있는 claim</text>
+          font-size="18" fill="#9AA5CE">대화 · 일정 · 노트 · 세션 → 근거가 있는 claim</text>
   </g>
 
   <!-- proof: originals point into one claim -->
@@ -35,11 +35,11 @@
     <!-- source chips (originals stay with the crawlers) -->
     <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18">
       <rect x="0" y="14" width="176" height="52" rx="12" fill="#1B2F5C" stroke="#33487A" stroke-width="1.5"/>
-      <text x="18" y="47" fill="#C9D0EA"># thread</text>
+      <text x="18" y="47" fill="#C9D0EA"># slack</text>
       <rect x="0" y="100" width="176" height="52" rx="12" fill="#1B2F5C" stroke="#33487A" stroke-width="1.5"/>
-      <text x="18" y="133" fill="#C9D0EA">› 세션</text>
+      <text x="18" y="133" fill="#C9D0EA">› 카카오톡</text>
       <rect x="0" y="186" width="176" height="52" rx="12" fill="#1B2F5C" stroke="#33487A" stroke-width="1.5"/>
-      <text x="18" y="219" fill="#C9D0EA">¶ 노트 수정</text>
+      <text x="18" y="219" fill="#C9D0EA">▦ 캘린더</text>
     </g>
 
     <!-- index pointers -->
@@ -57,15 +57,15 @@
     <rect x="236" y="0" width="300" height="252" rx="14" fill="#FCF8F0" stroke="#E3DACA" stroke-width="1.5"/>
     <g transform="translate(260 0)">
       <text x="0" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
-            font-size="16" letter-spacing="2" fill="#C1734B">DECISION · payments</text>
-      <text x="0" y="82" font-size="24" font-weight="700" fill="#322F29">금액은 정수 cent로</text>
-      <text x="0" y="112" font-size="24" font-weight="700" fill="#322F29">저장한다</text>
+            font-size="16" letter-spacing="2" fill="#C1734B">PREFERENCE · personal</text>
+      <text x="0" y="82" font-size="24" font-weight="700" fill="#322F29">월요일 10시 전에는</text>
+      <text x="0" y="112" font-size="24" font-weight="700" fill="#322F29">미팅을 잡지 않는다</text>
       <line x1="0" y1="134" x2="252" y2="134" stroke="#EDE4D3" stroke-width="1.5"/>
       <text x="0" y="166" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" fill="#97907F">이유</text>
-      <text x="76" y="166" font-size="19" fill="#6B6355">반올림 버그</text>
+      <text x="76" y="166" font-size="19" fill="#6B6355">아이 등원</text>
       <text x="0" y="198" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" fill="#97907F">근거</text>
-      <text x="76" y="198" font-size="19" fill="#6B6355">thread 1개, 노트 1개,</text>
-      <text x="76" y="224" font-size="19" fill="#6B6355">세션 2개</text>
+      <text x="76" y="198" font-size="19" fill="#6B6355">대화 1개, thread 1개,</text>
+      <text x="76" y="224" font-size="19" fill="#6B6355">옮긴 미팅 3번</text>
     </g>
   </g>
 </svg>

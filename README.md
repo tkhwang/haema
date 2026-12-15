@@ -1,7 +1,7 @@
 <p align="center">English | <a href="./README.ko.md">한국어</a></p>
 
 <p align="center">
-  <img src="./assets/readme/hero-en.svg" width="100%" alt="haema, a local-only personal context engine: your agents remember what you taught them. A Slack thread, an agent session and a note revision point into one claim with its reason and evidence.">
+  <img src="./assets/readme/hero-en.svg" width="100%" alt="haema, a local-only personal context engine: your agents remember what you taught them. A Slack thread, a KakaoTalk chat and calendar changes point into one claim, no meetings before 10 on Mondays, with its reason and evidence.">
 </p>
 
 <p align="center">
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  Turns your Slack, notes, and agent sessions into memory your agents can reason with.<br>
+  Turns your chats, calendar, notes, and agent sessions into memory your agents can reason with.<br>
   Local only.
 </p>
 
@@ -19,7 +19,7 @@
 
 ## Agents forget what you taught them
 
-You tell a coding agent to keep money in integer cents. Next session, it reaches for floats again. The decision your team made in a Slack thread, the convention you keep fixing in review, the way you like a repo set up: all of it is written down somewhere, and none of it reaches the agent when it matters.
+You tell your agent that Monday mornings are for school drop-off. Next week, it books a 9 a.m. meeting again. What you told your family on KakaoTalk, what your team agreed on in a Slack thread, the meetings you keep moving, the convention you keep fixing in review: all of it is written down somewhere, and none of it reaches the agent when it matters.
 
 Search does not close the gap. A search result is a passage; an agent needs a rule it can act on, with the reason behind it, where it applies, and proof that you actually meant it.
 
@@ -29,7 +29,7 @@ Search does not close the gap. A search result is a passage; an agent needs a ru
   <img src="./assets/readme/concept-en.svg" width="100%" alt="Four stages: an episode (what happened) yields observations (what it signals), which consolidate into claims (what holds), which reach agents as a briefing. haema sleep compiles the first three ahead of time; your corrections flow back as new evidence. Originals stay in the crawlers.">
 </p>
 
-- **Episode**: what happened, kept whole. A Slack thread, a request-to-resolution span of an agent session, a revision of a document.
+- **Episode**: what happened, kept whole. A Slack or KakaoTalk thread, a calendar change, a request-to-resolution span of an agent session, a revision of a document.
 - **Observation**: one signal inside an episode. A correction, a decision, a stated preference, a procedure someone demonstrated.
 - **Claim**: what holds, and where. A short statement with its *why*, its exceptions, its scope, and links to every observation behind it. Claims you confirmed are **rules**, claims seen again and again are **defaults**, inferred ones are only **hints**.
 - **Briefing**: the few claims that matter for the task at hand, handed to the agent at session start or per prompt.
