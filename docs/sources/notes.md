@@ -13,7 +13,7 @@ Status: stub, 2026-12-15. Sources: Notion, second brain (Markdown vault). The co
 | Episode | the diff between two revisions | the diff between two revisions |
 | Sensitivity | medium | medium to high |
 
-Both keep only the latest revision, so haema snapshots revisions itself. Do not copy AutoRAG's local-file model (two Markdown copies plus one index); read the vault directly ([../architecture.md](../architecture.md) §3).
+Both keep only the latest revision, so haema snapshots revisions itself. Do not copy AutoRAG's local-file model (two Markdown copies plus one index); read the vault directly ([../references.md](../references.md) §2.4).
 
 ## Open
 

@@ -2,7 +2,7 @@
      width="1200" height="480" viewBox="0 0 1200 480"
      role="img" aria-labelledby="title desc">
   <title id="title">일어난 일에서 유효한 지식까지</title>
-  <desc id="desc">네 단계. Episode: 일어난 일(thread, 세션, 문서 수정). Observation: 드러난 신호(바로잡음, 결정, 선호). Claim: 유효한 지식(규칙, 이유, 범위, 근거). Briefing: agent가 받는 것(세션 시작 때, prompt마다, MCP로). 앞의 세 단계는 haema sleep이 미리 컴파일하고, briefing은 작업할 때 일어납니다. 바로잡은 기록은 새 근거로 돌아옵니다. 원문은 crawler에 그대로 두고 haema는 색인만 둡니다.</desc>
+  <desc id="desc">네 단계. Episode: 일어난 일(thread, 세션, 문서 수정). Observation: 드러난 신호(바로잡음, 결정, 선호). Claim: 유효한 지식(규칙, 이유, 범위, 근거). Briefing: agent가 받는 것(세션 시작 때, prompt마다, MCP로). 앞의 세 단계는 haema sleep이 미리 컴파일하고, briefing은 작업할 때 일어납니다. 바로잡은 기록은 새 근거로 돌아옵니다. 원문은 원래 자리에 그대로 두고 haema는 색인만 둡니다.</desc>
 
   <defs>
     <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" orient="auto-start-reverse">
@@ -79,6 +79,6 @@
 
     <!-- index, not archive -->
     <rect x="48" y="390" width="1104" height="62" rx="14" fill="#EDE4D3"/>
-    <text x="76" y="428" font-size="20" fill="#322F29"><tspan font-weight="700">원문은 crawler에 그대로.</tspan><tspan dx="14" fill="#6B6355">slacrawl · wombat · minsync · notcrawl</tspan><tspan dx="14" font-weight="700">haema는 색인만 둡니다.</tspan></text>
+    <text x="76" y="428" font-size="20" fill="#322F29"><tspan font-weight="700">원문은 원래 자리에 그대로.</tspan><tspan dx="14" fill="#6B6355">대화 · 일정 · 노트 · agent 세션</tspan><tspan dx="14" font-weight="700">haema는 색인만 둡니다.</tspan></text>
   </g>
 </svg>
