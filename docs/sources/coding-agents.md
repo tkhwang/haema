@@ -22,9 +22,9 @@ Status: draft, 2026-12-15. Sources: Claude Code, Codex, Grok. The common ingesti
 
 - **Trigger.** A haema hook on `Stop` (each finished turn), `PreCompact` (before context is summarized) and `SessionEnd` runs `haema capture claude-code --session <id>`. The hook reads `transcript_path` from its input and returns immediately; capture runs in the background. The sweep covers sessions where no hook ran.
 - **Retain.** `copy`: the tool deletes transcripts after 30 days.
-- **Cursor.** Per file: `(path, inode, size, byte_offset, last_uuid)`. A smaller size or a different inode means the file was rewritten: re-read from the start and dedupe by `uuid`.
+- **Cursor.** Per file: `(path, inode, size, byte_offset, last_uuid)`. A smaller size or a different inode means the file was rewritten: re-read from the start and skip every line whose `id` already exists, so only unseen lines reach the archive and `records`. Lines the rewrite dropped stay captured.
 - **Raw archive.** `raw/claude-code/<sessionId>.jsonl` (subagents: `raw/claude-code/<sessionId>/subagents/<agentId>.jsonl`), appended byte for byte.
-- **Records.** One row per line. `id` = `claude-code:<sessionId>:<uuid>` (lines without `uuid` use the line number). An assistant line with several content blocks (`thinking`, `text`, `tool_use`) becomes one row per block, sharing the line's `raw_ref`, so a tool call is addressable on its own.
+- **Records.** One row per line. `id` = `claude-code:<sessionId>:<uuid>`. A line without `uuid` is identified by its bytes, not its position, so a rewrite that inserts or drops lines does not move it: `claude-code:<sessionId>:h<hash>.<k>`, with `<hash>` the first 16 hex digits of the line's `content_hash` (taken over the raw line) and `<k>` the number of earlier lines in the same file with the same hash. `seq` still holds the line number. An assistant line with several content blocks (`thinking`, `text`, `tool_use`) becomes one row per block, so a tool call is addressable on its own. Those rows share the line's `raw_ref` and add the block's 0-based index in `message.content` to the id, `claude-code:<sessionId>:<uuid>#<n>`, so `raw_ref` finds the line and `<n>` the block in it. The part before `#` is still the line: `parent` points at it (`parentUuid` names a line, not a block), and the cursor dedupes on it.
 - **Kept in `attrs`.** `cwd`, `gitBranch`, `version`, `model`, `isSidechain`, tool name and input path for `tool_use`, `permissionDecision`, `is_error` for tool results.
 - **Known noise.** Compaction summaries arrive as `user` lines ("This session is being continued…"): `kind=meta`, not the user's words. `api-request*`, `cost-state` and similar are kept as `kind=meta` and ignored by `sleep`.
 
@@ -32,7 +32,7 @@ Status: draft, 2026-12-15. Sources: Claude Code, Codex, Grok. The common ingesti
 
 - **Trigger.** A haema entry in `~/.codex/hooks.json` on `Stop`, plus the sweep. The sweep also picks up `archived_sessions/`.
 - **Retain.** `copy` (**open**: all 12 GB or from a cut-off date).
-- **Cursor, archive, records.** Same shape as Claude Code. `container` = the session id from `session_meta`; `id` = `codex:<sessionId>:<line>` since lines have no own id.
+- **Cursor, archive, records.** Same shape as Claude Code. `container` = the session id from `session_meta`; lines have no own id, so every `id` takes the content form `codex:<sessionId>:h<hash>.<k>`.
 - **Kept in `attrs`.** From `turn_context`: `cwd`, `model`, `approval_policy`, `sandbox_policy`; from tool calls: tool name and arguments.
 
 ## Grok

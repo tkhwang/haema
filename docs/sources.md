@@ -63,7 +63,7 @@ One row per original record: a fixed envelope, plus a reference to the raw recor
 
 | Column | Meaning | Claude Code example |
 |---|---|---|
-| `id` | stable pointer `<source>:<container>:<native id>` | `claude-code:<sessionId>:<uuid>` |
+| `id` | stable pointer `<source>:<container>:<native id>`, or `h<hash>.<k>` from the content where the original has no id; an adapter that splits one original record into several rows appends `#<part>` | `claude-code:<sessionId>:<uuid>` |
 | `source`, `instance` | source and machine/account | `claude-code`, `macbook` |
 | `container` | session, thread, channel, document | `<sessionId>` |
 | `seq` | order inside the container | line number |

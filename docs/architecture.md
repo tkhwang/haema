@@ -87,7 +87,7 @@ Only change tracking is per file: MinSync's manifest lets it re-chunk (line-base
 ### What this means for haema
 
 - Follow the crawler-source model: originals stay with their owner, read-only access, derived data per source in haema's own file. In that sense `haema.sqlite` is one large sidecar holding structure and judgments instead of vectors.
-- Do not copy the local-file model. It keeps two copies of every document, which breaks haema's rule against copying raw content. For Obsidian, point MinSync at the vault itself, or read the vault directly.
+- Do not copy the local-file model. It keeps two derived copies of every document; haema keeps one raw archive, and only for sources whose retention needs it ([sources.md](sources.md) §2). For Obsidian, point MinSync at the vault itself, or read the vault directly.
 - Reuse MinSync's per-file manifest (size, mtime, content hash) as the pattern for haema's cursors on file sources.
 
 ## 4. What haema builds
@@ -96,7 +96,7 @@ Only change tracking is per file: MinSync's manifest lets it re-chunk (line-base
 |---|---|---|
 | Adapters | Read crawler stores read-only and incrementally | AutoRAG uses the wombat CLI only; haema reads `catalog.sqlite3` directly for turn-level pointers |
 | Cursor store | `(source, cursor, extractor_version)` | wombat has no `updated_at`: cursor = `(catalog_key, last sealed turn, mirror_sha256)` |
-| Snapshot store | Revision history of Notion/Obsidian documents | The only raw content haema copies; crawlers keep only the latest version |
+| Snapshot store | Revision history of Notion/Obsidian documents | Crawlers keep only the latest version, so revisions are copied: one case of `retain=copy` ([sources.md](sources.md) §2) |
 | Segmenter | Raw records → Episodes | Slack thread, Claude Code request→work→correction→resolution span, document revision diff |
 | Extractor | Episodes → Observations | correction, decision, preference, procedure, fact, open question; typed LLM judgments with thresholds |
 | Compiler (`haema sleep`) | Observations → Claims, edges, entities | Promotion, `supersedes`/`contradicts`/`refines`, scope assignment; rebuildable at any time |
@@ -109,7 +109,7 @@ Only change tracking is per file: MinSync's manifest lets it re-chunk (line-base
 
 ```mermaid
 flowchart LR
-  subgraph SRC["Crawler stores (read-only, not copied)"]
+  subgraph SRC["Crawler stores (read-only)"]
     S1["slacrawl<br/>SQLite"]
     S2["wombat<br/>catalog.sqlite3"]
     S3["minsync<br/>Obsidian vault"]
@@ -166,7 +166,7 @@ Principles:
 
 1. Immutable layers (episodes, observations, human judgments) are separate from derived layers (claims). Recompiling never loses a human judgment.
 2. The harness records evidence chains (claim → observation → episode → source pointer). Paths or ids written by an LLM are not trusted.
-3. Raw text and embeddings are not copied, except document snapshots.
+3. Retention follows the source: raw content is copied when the original can disappear or keeps no history (coding-agent sessions, calendar snapshots, document revisions) and referenced by pointer when the owning tool keeps it durably (Slack). The choice per source group is in [sources.md](sources.md). Embeddings are not copied.
 
 ## 6. Experiment notes: Claude Code sessions via wombat
 
