@@ -2,7 +2,7 @@
      width="1200" height="480" viewBox="0 0 1200 480"
      role="img" aria-labelledby="title desc">
   <title id="title">From what happened to what holds</title>
-  <desc id="desc">Four stages. Episode: what happened, such as a chat thread, a session or a doc revision. Observation: what it signals, such as a correction, a decision or a preference. Claim: what holds, with rule, why, scope and evidence. Briefing: what agents get, at session start or per prompt via MCP. haema sleep compiles the first three ahead of time; the briefing happens at task time. Your corrections flow back as new evidence. Originals stay in the crawlers; haema keeps the index.</desc>
+  <desc id="desc">Four stages. Episode: what happened, such as a chat thread, a session or a doc revision. Observation: what it signals, such as a correction, a decision or a preference. Claim: what holds, with rule, why, scope and evidence. Briefing: what agents get, at session start or per prompt via MCP. haema sleep compiles the first three ahead of time; the briefing happens at task time. Your corrections flow back as new evidence. Originals stay where they are; haema keeps the index.</desc>
 
   <defs>
     <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" orient="auto-start-reverse">
@@ -79,6 +79,6 @@
 
     <!-- index, not archive -->
     <rect x="48" y="390" width="1104" height="62" rx="14" fill="#EDE4D3"/>
-    <text x="76" y="428" font-size="20" fill="#322F29"><tspan font-weight="700">Originals stay in the crawlers.</tspan><tspan dx="14" fill="#6B6355">slacrawl · wombat · minsync · notcrawl</tspan><tspan dx="14" font-weight="700">haema keeps the index.</tspan></text>
+    <text x="76" y="428" font-size="20" fill="#322F29"><tspan font-weight="700">Originals stay where they are.</tspan><tspan dx="14" fill="#6B6355">chats · calendar · notes · agent sessions</tspan><tspan dx="14" font-weight="700">haema keeps the index.</tspan></text>
   </g>
 </svg>

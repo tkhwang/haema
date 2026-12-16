@@ -2,7 +2,7 @@
 	"name": "haema",
 	"version": "0.0.0",
 	"private": true,
-	"description": "Personal context engine for your agents. Local only.",
+	"description": "Personal context engine for your agents. Data stored locally.",
 	"type": "module",
 	"engines": {
 		"node": ">=24.0.0"
