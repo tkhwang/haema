@@ -1,97 +1,89 @@
 # haema sources (draft)
 
-Status: scope draft, 2026-12-15. Lists the data haema reads, how each source is handled, and the first slice. Decisions marked **open** are not settled. The overall design is in [architecture.md](architecture.md).
+Status: draft, 2026-12-15. The overview of what haema reads and the model every source follows. Each source group has its own page under [sources/](sources/), worked out one group at a time; coding agents first. Decisions marked **open** are not settled. The overall design is in [architecture.md](architecture.md).
 
-## 1. Scope
+haema's goal: turn the tacit knowledge a person produces while working into structured memory that an LLM can reason with. A source is worth reading when it carries that knowledge: corrections, decisions, preferences, procedures.
 
-| # | Source | Kind | Crawler / access | Local status (2026-12-15) | Priority |
-|---|---|---|---|---|---|
-| 1 | Claude Code sessions | conversation | wombat (`--agent claude-code`) | works: 286 sessions, 14,794 turns | **first slice** |
-| 2 | Codex sessions | conversation | wombat (`--agent codex`) | works: 1,509 sessions, 100,054 turns | **first slice** |
-| 3 | Grok sessions | conversation | none: not in wombat's agent list | needs a parser (own or upstream to wombat) | later |
-| 4 | Calendar | state change | none yet | no crawler | start snapshots early |
-| 5 | Email | conversation | none yet | no crawler | later |
-| 6 | Notion | document | notcrawl | not installed | later |
-| 7 | KakaoTalk | conversation | none yet (macOS store is encrypted) | no crawler | last |
-| 8 | Slack | conversation | slacrawl | installed, waits for Full Disk Access | after the first slice |
-| 9 | Second brain (Markdown) | document | read the vault directly; minsync for search | installed | after the first slice |
+## 1. Source groups
 
-**Open:** PR review comments (`gh`) as a source. The README names "the convention you keep fixing in review" as a motivating case, but it is not in scope yet.
+| Group | Sources | Kind | Trigger to sync | Retain | Page | Status |
+|---|---|---|---|---|---|---|
+| Coding agents | Claude Code, Codex, Grok | conversation | agent hooks + sweep | copy | [coding-agents.md](sources/coding-agents.md) | **in progress** |
+| Talk | Slack, KakaoTalk | conversation | after the crawler syncs; KakaoTalk **open** | pointer; KakaoTalk **open** | [talk.md](sources/talk.md) | stub |
+| Mail | Email | conversation | **open** | **open** | [mail.md](sources/mail.md) | stub |
+| Calendar | Calendar | state change | periodic snapshot | copy (snapshots) | [calendar.md](sources/calendar.md) | stub; start snapshots early |
+| Notes | Notion, Markdown vault | document | file watch or sweep; Notion **open** | copy (revisions) | [notes.md](sources/notes.md) | stub |
 
-## 2. Source kinds
+**Open:** PR review comments (`gh`) as a source. The README names "the convention you keep fixing in review" as a motivating case.
 
-The kind decides the episode unit and whether haema must keep its own history.
+The kind decides the episode unit and whether haema must keep history the original does not:
 
-| Kind | Sources | Episode | Where the signal is | Original keeps history? |
-|---|---|---|---|---|
-| Conversation | agent sessions, Slack, KakaoTalk, email | a thread, or a request→resolution span | corrections, decisions, stated preferences | yes, append-mostly (edits and deletes in Slack/email) |
-| State change | calendar | one change to one event (create, move, cancel) | repeated moves and declines | **no**: only the current state |
-| Document | Notion, Markdown | the diff between two revisions | rules and procedures written down or revised | **no**: only the latest revision |
+| Kind | Episode | Signal | Original keeps history? |
+|---|---|---|---|
+| conversation | a thread, or a request→resolution span | corrections, decisions, stated preferences | yes, append-mostly |
+| state change | one change to one event | repeated moves and declines | no: haema snapshots, history before the first snapshot is lost |
+| document | the diff between two revisions | rules and procedures written down or revised | no: haema snapshots revisions |
 
-For state-change and document sources haema keeps its own snapshots, as architecture.md §4 already says for documents. History before the first snapshot is lost, so snapshot collection for calendar should start before calendar is otherwise worked on.
+## 2. Ingestion model
 
-## 3. Per-source notes
-
-Each row answers the same questions: access, stable pointer, change detection, episode unit, sensitivity.
-
-| Source | Access | Stable pointer | Change detection / cursor | Episode unit | Sensitivity |
-|---|---|---|---|---|---|
-| Claude Code | wombat `catalog.sqlite3`, read-only | `catalog_key` (`claude-code:<uuid>`) + `turn_index` range; raw via `source_offset_json` (`{"kind":"lines",…}`) | no `updated_at`: `(catalog_key, last turn_index, mirror_sha256)` | request→refinement→resolution span (architecture.md §8) | medium: code, paths, sometimes secrets |
-| Codex | same catalog, same schema | `codex:<uuid>` + `turn_index` range | same | same | same |
-| Grok | **open** | **open** | **open** | same as above | same |
-| Calendar | **open** (local crawler vs. API) | provider event id + snapshot time | periodic snapshot, diff by event id | one event change | high: family and work schedule |
-| Email | **open** | Message-ID / thread id | provider history id or `UIDVALIDITY`+`UID` | a thread I sent to or replied in | high |
-| Notion | notcrawl SQLite, read-only | page id + snapshot revision | page `last_edited_time` | revision diff | medium |
-| KakaoTalk | **open** | chat id + message id | **open** | a chat span (time-gap bounded) | **highest**: family chats |
-| Slack | slacrawl SQLite, read-only | `channel` + `ts`; thread `thread_ts` | `ts` / edit time | a thread | medium |
-| Markdown | vault files, read-only | vault-relative path + content hash | `size`, `mtime_ns`, `content_hash` (MinSync manifest pattern) | revision diff | medium to high |
-
-## 4. Contracts every source must meet
-
-Fixed before the first adapter, so that later sources do not reshape them.
-
-1. **Pointer.** `<source>:<native id>#<range>`, written by the adapter, never by an LLM. A range is a turn, message or line span inside the native unit. Human judgments attach to pointers, so the format must survive re-segmentation.
-2. **Cursor.** `(source, instance, cursor, adapter_version)`. A cursor is opaque to the core; each adapter owns its meaning.
-3. **Read-only.** Crawler stores are opened read-only (`openReadOnlySqlite`, falls back to `immutable=1`). Raw text is not copied, except snapshots for state-change and document sources.
-4. **Schema guard.** An adapter that reads a crawler's internal tables checks the schema it expects and fails loudly on a mismatch. wombat's catalog has no schema version, so the check is on tables and columns.
-5. **Sensitivity.** Each source instance carries a sensitivity level. Whether a level may go to a non-local LLM follows the open decision "whether local only includes LLM extraction" (architecture.md §8).
-
-## 5. First slice: Claude Code and Codex → MCP guidance
-
-**Goal.** Keep a durable record of Claude Code and Codex conversations, and serve it over MCP so an agent starting work in a repo can be told what happened before and what is left to do.
-
-**Why these two.** The data already exists locally, both arrive through one wombat catalog with one schema, and the first consumer (Claude Code) is also a source, so its corrections feed back directly.
-
-### Retention: why "keep a record" comes first
-
-Claude Code covers only 2026-11-14 to 2026-12-15, while Codex reaches back to 2025-12-08. Claude Code deletes session transcripts after `cleanupPeriodDays` (30 days by default), so anything haema does not record within that window is gone. **To check:** whether wombat's mirror keeps sessions whose source jsonl was deleted, or prunes them on the next sync. If it prunes, haema must keep its own pointer-stable copy of the turns, which is an exception to "raw text is not copied" and needs a decision.
-
-### Pipeline in this slice
+Every source goes through the same two stages. Only the adapter differs.
 
 ```text
-wombat sync (claude-code, codex)
-  → adapter: read catalog.sqlite3 read-only, cursor per session
-  → segmenter (rules only): drop compaction summaries; split on session, /clear, 30-min gap, cwd change
-  → episodes in haema.sqlite (pointer = catalog_key + turn range, segmenter_version)
-  → scope: cwd → repo → project (290 distinct cwds, worktrees included)
-  → MCP server
+original (owned by the tool)            haema home (~/.haema)
+────────────────────────────            ──────────────────────────────────────────
+agent session files            ──┐
+crawler stores                 ──┼─ capture ─→ raw/<source>/…      byte copy of the original
+documents, calendar snapshots  ──┘     │       haema.sqlite
+                                       └────→    records          one row per original record (envelope)
+                                                 cursors          per original file or store
+                                       sleep ─→  episodes → observations → claims, nodes/edges
 ```
 
-No LLM extraction in the first cut. Observations and claims come in the next slice, once episodes look right on real data.
+| Stage | What it does | When | Cost |
+|---|---|---|---|
+| **capture** | Append new original records to the raw archive and to `records`. No interpretation beyond the envelope | on a source event (hook) and on a periodic sweep | cheap, no LLM |
+| **sleep** | Build episodes, observations, claims and the graph from `records` | daily or when idle; on demand | LLM, rebuildable |
 
-### MCP surface for this slice (draft)
+Rules:
 
-| Tool | Input | Returns |
+1. **Capture never interprets.** It keeps every original record, including types haema does not understand yet. Interpretation lives in `sleep` and can be re-run when an adapter improves.
+2. **Hook plus sweep.** A hook makes capture prompt; the sweep (launchd, every 15 min) catches whatever a hook missed. Capture is idempotent, so running both is safe.
+3. **Retention follows the source.** `retain=copy` when the original can disappear or keeps no history, `retain=pointer` when the owning tool keeps it durably. This replaces the earlier rule "raw text is not copied".
+4. **Read-only.** Originals are never written. SQLite stores open with `openReadOnlySqlite`; files are read by byte offset.
+
+## 3. Storage format
+
+### Raw archive `~/.haema/raw/<source>/<container>.<ext>`
+
+A byte-identical copy of the original unit (a session file, a document revision), appended as capture runs and compressed (zstd) once the container is sealed. It is the only place full raw content lives, so `haema.sqlite` stays small and a future adapter can re-read everything. Sources with `retain=pointer` have no archive; their `raw_ref` points into the crawler's store.
+
+### `records` table in `~/.haema/haema.sqlite`
+
+One row per original record: a fixed envelope, plus a reference to the raw record. Source-specific fields stay in the raw record and are not modeled in columns.
+
+| Column | Meaning | Claude Code example |
 |---|---|---|
-| `recent_work` | `cwd` or project, optional time window | recent episodes in that scope: what was asked, where it ended, and whether it looks finished |
-| `get_context` | `cwd`, task text | episodes relevant to the task in that scope, each with its pointer |
-| `explain` | pointer | the turns behind an episode, read from wombat on demand |
+| `id` | stable pointer `<source>:<container>:<native id>` | `claude-code:<sessionId>:<uuid>` |
+| `source`, `instance` | source and machine/account | `claude-code`, `macbook` |
+| `container` | session, thread, channel, document | `<sessionId>` |
+| `seq` | order inside the container | line number |
+| `native_type` | the original record type, verbatim | `assistant`, `file-history-snapshot` |
+| `kind` | normalized kind (closed list, versioned) | `message`, `tool_call`, `tool_result`, `reasoning`, `meta` |
+| `parent` | reply / thread parent | `parentUuid` |
+| `actor` | who produced it | `user`, `assistant`, `tool`, `system` |
+| `ts` | event time (UTC) | `timestamp` |
+| `text` | normalized text for search and extraction; null when none | user prompt, assistant text |
+| `attrs` | small JSON of fields `sleep` uses often | `{cwd, gitBranch, model, isSidechain, tool, permissionDecision}` |
+| `raw_ref` | where the raw record is: file + byte offset + length, or a crawler row | `raw/claude-code/<sessionId>.jsonl@1234+567` |
+| `content_hash`, `adapter_version` | change detection, re-parse marker | |
 
-"What to do next" in this slice means episodes in the current scope that ended without resolution (last user turn unanswered, session ended mid-request, explicit TODO or follow-up left open). Rule-based first; an LLM judgment for "finished or not" comes with the extractor.
+`kind` and the `attrs` keys are the shared vocabulary; anything else stays reachable through `raw_ref`.
 
-### Open for this slice
+## 4. What each group page answers
 
-- Whether haema keeps its own copy of turns (retention, above).
-- Episode boundaries beyond the rule set (architecture.md §8).
-- How a project is identified from a cwd: git remote, repo root, or workbranch task folder.
-- Whether the MCP server also injects `recent_work` through a Claude Code `SessionStart` hook, or stays pull-only at first.
+1. **Original**: where the data lives, its format, volume, and whether the owning tool deletes or rewrites it.
+2. **Trigger**: what starts a capture, and when a container counts as sealed.
+3. **Retain and cursor**: copy or pointer, and how new data is detected.
+4. **Records**: how an original record maps to the envelope (`id`, `kind`, `attrs`).
+5. **Sleep**: the episode unit, the nodes it yields, and the signals worth extracting.
+6. **Sensitivity** and what is still open.
