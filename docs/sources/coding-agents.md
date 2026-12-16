@@ -48,11 +48,25 @@ Status: draft, 2026-12-15. Sources: Claude Code, Codex, Grok. The common ingesti
 | Episode | a request→refinement→resolution span; boundaries: session start, `/clear`, compaction, 30-min gap, cwd change | "add the sources doc", turns 12–58 |
 | Nodes | `cwd`, `gitBranch`, tool paths | `worktree` → `repo` → `project`, `branch`, `file`, `agent` |
 | Observations (later, LLM) | user turns read with the preceding assistant turn; denied permissions; reverted edits | correction: "write repo docs in English" |
-| Serving (first slice) | MCP `recent_work`, `get_context`, `explain` over episodes in the current scope | what was left unfinished in this repo |
+| Serving (first slice) | MCP `get_state`, `get_context`, `explain` over episodes in the current scope | what was left unfinished in this repo |
+
+## Findings from an earlier wombat run
+
+Ran `wombat sync --agent claude-code --data-dir <scratch>` (no index) on 2026-12-15, before capture moved to the original jsonl files: 285 sessions, 14,858 turns, 3,393 user turns, sync in about 5 s. The numbers describe wombat's mirror; the findings about user turns still apply to segmenting and extraction.
+
+| Finding | Consequence for haema |
+|---|---|
+| 208 of 3,393 `role=user` turns are compaction summaries ("This session is being continued…") | Filter them out before segmenting; they are not the user's words, but they do mark a session boundary |
+| Assistant turns are text only: tool calls and results are not in the mirror (3 of 11,465 turns mention `tool_use`) | The "work" part of an episode has no file or command record. One reason capture reads the original jsonl |
+| No subagent transcripts in `source_path` (all `projects/<dir>/<uuid>.jsonl`) | Subagent work is invisible through wombat |
+| 1,229 user turns are under 20 characters; many are answers to an agent's question ("A", "18", "좋아") | The classifier must read the preceding assistant turn; a short turn alone is not a correction |
+| 265 of 3,115 gaps between consecutive user turns exceed 30 min (8.5%) | A time gap is a usable cheap boundary signal |
+| A sampled design session was one long request with a stream of refinements ("show repo before branch", "big concept → small concept") | Refinements inside one request are where preferences live. An episode should keep request→refinement→agreement together, not split at each correction |
 
 ## Open
 
 - Codex: copy all 12 GB or from a cut-off date. zstd should shrink jsonl several times; measure first.
 - Grok: whether `chat_history.jsonl` is append-only or rewritten (rewind points exist), which decides the cursor.
 - How a project is identified from a cwd: git remote, repo root, or workbranch task folder.
-- Whether MCP also injects `recent_work` through a `SessionStart` hook, or stays pull-only at first.
+- Episode boundaries. Proposal: rule boundaries (session, compaction, `/clear`, 30-min gap, cwd change) plus a classification of each user turn (`new_task / correction / continuation / answer / approval`); the episode id includes `segmenter_version`; observations point at raw turn ranges, so re-segmenting does not orphan human judgments.
+- Whether the first slice pushes `get_state` at session start, as [../architecture.md](../architecture.md) §4.2 intends, or stays pull-only until the hook exists.

@@ -14,5 +14,5 @@ Status: stub, 2026-12-15. Source: email. The common ingestion model and the `rec
 
 ## Open
 
-- Which crawler or API, given "local only".
+- Which crawler or API, given that data is stored only locally.
 - Scope: most mail is newsletters and notifications. Proposal: only threads the user sent to or replied in.

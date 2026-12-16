@@ -1,6 +1,6 @@
 # haema sources (draft)
 
-Status: draft, 2026-12-15. The overview of what haema reads and the model every source follows. Each source group has its own page under [sources/](sources/), worked out one group at a time; coding agents first. Decisions marked **open** are not settled. The overall design is in [architecture.md](architecture.md).
+Status: draft, 2026-12-15. The overview of what haema reads and the model every source follows. Each source group has its own page under [sources/](sources/), worked out one group at a time; coding agents first. Decisions marked **open** are not settled. The overall design is in [architecture.md](architecture.md); this page is the working draft of how its capture contract (§8) is met, and unlike that page it names formats and tools, which may change.
 
 haema's goal: turn the tacit knowledge a person produces while working into structured memory that an LLM can reason with. A source is worth reading when it carries that knowledge: corrections, decisions, preferences, procedures.
 
@@ -50,6 +50,7 @@ Rules:
 2. **Hook plus sweep.** A hook makes capture prompt; the sweep (launchd, every 15 min) catches whatever a hook missed. Capture is idempotent, so running both is safe.
 3. **Retention follows the source.** `retain=copy` when the original can disappear or keeps no history, `retain=pointer` when the owning tool keeps it durably. This replaces the earlier rule "raw text is not copied".
 4. **Read-only.** Originals are never written. SQLite stores open with `openReadOnlySqlite`; files are read by byte offset.
+5. **Processing follows the source.** Each source names the model that may read it during `sleep` ([architecture.md](architecture.md) §7). Default: a frontier model. Held until a local model is ready: KakaoTalk. A held source is still captured, because capture stores locally and sends nothing.
 
 ## 3. Storage format
 

@@ -1,198 +1,308 @@
 # haema architecture (draft)
 
-> **TL;DR** AutoRAG finds the passage; haema remembers what the passage taught and when it applies.
+> **TL;DR** A frontier model knows the world but not you. haema structures what your own data reveals about you and hands the relevant part to your agent at the moment it is needed.
 
-Status: big-picture draft, 2026-12-15. Decisions marked **open** are not settled.
+Status: big-picture draft, 2026-12-16. This page states intent and the contracts between parts. It deliberately names no storage engine, library or model: those are expected to change as papers, existing products and open source are reviewed, and they are tracked in [references.md](references.md) and the [source pages](sources.md). Decisions still open, and the log of settled ones, are in [decisions.md](decisions.md).
 
-## 1. Position relative to AutoRAG
+## 1. Purpose
 
-[AutoRAG 2.0](https://github.com/Marker-Inc-Korea/AutoRAG) (`@autorag/librarian`, Apache-2.0) is a *personal librarian*: a person asks a question, it retrieves chunks from local files and crawler archives, and answers with citations. haema starts from the same local sources but aims at a different consumer and a different unit of knowledge.
+No model can be trained on one person's life. An agent therefore starts every task without three kinds of personal context:
 
-| | AutoRAG | haema |
-|---|---|---|
-| Consumer | A person asking a question | Agents (first: Claude Code) making decisions on the person's behalf |
-| When work happens | At query time (retrieve → rerank → answer) | Ahead of time (`haema sleep` compiles), then cheap lookup at task time |
-| Unit | Chunk (`/slack/<inst>/chunks/<id>`) | Episode → Observation → Claim |
-| Access | Pull only, needs a query; "newest N without a query" is explicitly out of scope | Push (briefing at session start / per prompt) and pull (MCP) |
-| Structure | Virtual path prefix, crawler hierarchy; Slack `thread_ts` unused | Threads, sessions, people, projects, repos as entities; claims carry scope |
-| Time | `since`/`until` filters on publish date | `valid_from`/`valid_to`, `supersedes`; documents keep revision history |
-| Conflicts | Prompt rule: "freshest source wins" | Explicit `contradicts` / `supersedes` edges, human judgment wins |
-| Memory | Retrieval hints (which source/method worked); advisory, "never instructions" | Claims *are* the product: rule / default / hint with authority and confidence |
-| Learning signal | Citation and LTR labels from answers | The user's corrections of agents: missed recall, wrong claim, ignored claim |
+| Kind | What it is | Example | Changes |
+|---|---|---|---|
+| **Facts** | Who and what is in the person's world | "Dana owns releases"; "school starts at 9" | slowly |
+| **State** | What is going on now | "the auth refactor stopped at the migration step"; "releases are frozen until Jan 5" | daily |
+| **Tacit knowledge** | How the person decides and works, mostly never written down as a rule | "no meetings before 10 on Mondays"; "commit messages in English" | slowly, with exceptions |
 
-## 2. What we take from AutoRAG
+Facts and state can at least be looked up once an agent knows where to look. Tacit knowledge is the hard part: the person rarely states it, and it shows only in what they correct, choose again and again, or decline. haema makes it explicit as a statement with its reason, scope and evidence, lets the person confirm or reject it, and gets it to the agent before the mistake instead of after.
 
-**Code to copy and adapt** (Apache-2.0). Vendored under `vendor/autorag/` at tag `v2.17.5`, upstream paths kept, updated by hand per release tag; see `vendor/autorag/UPSTREAM.md`:
+**Goals**
 
-- `src/datasource/sidecar/{descriptors,index,fusion}.ts`: read-only `ATTACH` of a crawler SQLite, per-crawler SQL descriptors (Slack `messages`/`channels`/`users`/`message_fts`), content-hash–incremental embeddings, reciprocal rank fusion. Depends only on embedder and time-window types, so it extracts cleanly.
-- `openReadOnlySqlite` in `src/datasource/grep.ts` (falls back to `immutable=1` while the crawler holds a write lock) and the notcrawl page timestamp reader.
+1. Structure a person's data into facts, state and tacit knowledge, each traceable to where it came from. Like the hippocampus it is named after, haema keeps whatever is relevant to the person, whoever said it.
+2. Deliver the part that matters for the task, at the moment it matters, small enough to be read and followed.
+3. Improve from the person's corrections.
+4. Keep the person in control: everything haema believes can be inspected, corrected and deleted, and it is stored only on their machine. For now that is one machine; memory kept across several of the person's own machines is left for later, and every record already names the machine it came from.
 
-**External binary, not AutoRAG's wrapper:** `minsync` for Obsidian indexing and hybrid search when we need it.
+**Non-goals**
 
-**Patterns (idea only):**
+- Search over personal data. Finding a passage is a different product; haema delegates it (§4.5).
+- An archive. Originals stay with the tools that own them.
+- An agent. haema does not act; it informs agents that do.
+- Shared memory. haema is one person's memory, as the hippocampus is one person's organ: personal and local first. A team's memory is a different product.
+- A commitment to one retrieval stack, crawler set, model or agent host. Each is one way to fill a role (§11).
 
-- EvidenceLedger: the harness assigns evidence ids, the model may only cite them, unresolved citations are dropped. haema applies the same rule to claim → observation → episode → source pointer chains.
-- Jev typed judgments with caller-owned thresholds (support ≥ 0.7 to store evidence). haema uses typed yes/no/choice judgments for extraction and promotion gates.
-- Insight promotion (support ≥ 5, ≥ 2 distinct sessions). haema's claim promotion keeps the shape: N observations across ≥ 2 episodes.
-- Wipe vectors when the embedder identity changes → haema re-derives a layer when `extractor_version` / `segmenter_version` changes.
-- `ranking.db` as one JSON record per run → haema's usage log.
+## 2. Direction: outside-in
 
-**Run alongside, optional:** `autorag-mcp` as a raw-evidence search for `explain` when a claim's pointers are not enough.
-
-**Do not depend on:** the `@autorag/librarian` package root, `AutoRAGLite` or its MCP server. They construct the full agent (Pi framework, discord, puppeteer, cloud credentials for the reranker).
-
-## 3. How AutoRAG searches "in place"
-
-AutoRAG calls its model *in-place federation*: "AutoRAG federates CLI-owned stores in place. It does not ingest sources into a central index it owns, and it does not hold a copy of the corpus" (`docs/contributing/design-notes.md`). The unit of separation is the **source**, not the file. Each source keeps its own store, AutoRAG queries every store, and the results are fused (reciprocal rank fusion, then a reranker). Two kinds of source are handled differently.
-
-### Crawler and CLI sources (Slack, KakaoTalk, Discord, Notion, mail, agent sessions)
+The design starts at the consumer and works inward. Each layer exists only because the one outside it needs it.
 
 ```text
-slacrawl SQLite ──┐  owned by the crawler, ATTACHed read-only (?mode=ro)
-                  ├─ BM25 through the crawler's own FTS5 table
-                  └─ sidecar.sqlite ── vectors for this source instance only (cosine)
-lazykatok        ── KakaoTalk CLI store + its own sidecar
-wombat           ── `wombat search`: the CLI's own index
-notcrawl         ── `notcrawl search`, plus read-only reads of its DB
+who uses it → what they need, and when → how it reaches them → what must be stored → how it is derived → how data gets in
+    §3                  §3                     §4, §5                  §6                  §7                  §8
 ```
 
-- Originals stay in the crawler's store and are never copied.
-- When vectors are needed, AutoRAG keeps them in a **sidecar** per source instance: `<workspace>/.autorag/datasources/<name>/<inst>/sidecar.sqlite` with two tables, `sidecar_meta` (embedder identity) and `sidecar_vec(message_key, hash, vec)`. The crawler DB is attached read-only into the sidecar connection, so one SQL statement can join both while nothing is written to the crawler's file.
-- Sync reads rows through the crawler's descriptor (which table and columns hold key, text, time and channel), embeds only rows whose text hash changed (at most 16,384 per sync), prunes rows the crawler deleted, and wipes every vector when the embedder identity changes.
-- Search: lexical uses the crawler's FTS5, semantic is brute-force cosine over the sidecar vectors, hybrid fuses both. Result text is re-read from the crawler DB, not stored in the sidecar.
-- Results keep source-native ids such as `/kakao/<instance>/chunks/<id>`, and one failing CLI degrades to a diagnostic instead of failing the whole search.
+Two consequences. A source or a pipeline step is justified by the briefing it improves, not by the data being available. And the outer layers can be built and tested before the inner ones exist (§12).
 
-### Local files (documents, PDFs)
+## 3. Consumers and their questions
 
-Here "in place" only means that the originals are never modified. AutoRAG makes copies and one combined index. Observed on a real workspace (`<workspace>/.autorag/`, 3 search roots):
-
-| Stage | Location | Observed |
+| Consumer | Situation | Needs most |
 |---|---|---|
-| Originals | configured search roots | read only |
-| Parsed mirror | `parsed/files/<sha256>.md` | 346 Markdown files, 235 MB |
-| MinSync staging | `minsync/files/` | the same 346 files copied again as regular files (not links), 233 MB |
-| Index | `minsync/.minsync/store/documents.lance` | **one LanceDB table** for the workspace, 236 MB: dense (EmbeddingGemma, 768-dim) and sparse (KURE-Sparse-nano SPLADE) |
-| Change tracking | `minsync/.minsync/manifest.json` | per file: `size`, `mtime_ns`, `content_hash`, `fingerprint` |
+| Interactive agent: a coding agent or an assistant (first: Claude Code) | The person is present and corrects it | Rules and state for the task at hand, and a way to report a correction |
+| Autonomous agent: scheduled or in the background | Nobody is there to correct it | The same, with more weight on confirmed rules and on what it must not assume |
+| The person | Reviews what haema believes | To see, confirm, edit and delete claims, and to see what was told to which agent |
 
-Only change tracking is per file: MinSync's manifest lets it re-chunk (line-based CDC, `max_chunk_size` 4096) and re-embed just the files that changed. Storage is one index per workspace, effectively central for local files.
+What a consumer needs to know, written as the question behind it:
 
-### Summary
-
-| Source | Originals | Vectors | Unit of separation |
+| | Question | Kind | Does the agent ask? |
 |---|---|---|---|
-| Crawler stores | stay in the crawler | `sidecar.sqlite` per source instance | source |
-| CLI-owned indexes (wombat, notcrawl) | stay in the CLI's store | the CLI's own index | source |
-| Local files | two Markdown copies | one LanceDB table | workspace (change tracking per file) |
+| Q1 | What should I know before I start here? | all three | no: it does not know there is anything to know |
+| Q2 | Is there a rule or a preference about X? | tacit knowledge | rarely |
+| Q3 | What is the state of X? What happened recently? What was left unfinished? | state | yes, once it knows haema has it |
+| Q4 | Who or what is X? | facts | yes |
+| Q5 | Why is that so, how sure is it, and where does it come from? | evidence | yes, when the stakes or the doubt are high |
+| Q6 | I was corrected. That was wrong. Remember this. | write-back | only if a path exists |
+| | Find the original passage that says X. | search | yes; out of scope, delegated |
 
-### What this means for haema
+Q1 and Q2 carry most of the tacit knowledge, and they are the two the agent does not ask. An agent about to book a 9 a.m. meeting on a Monday has no reason to look up a rule it has never heard of. This decides §4.
 
-- Follow the crawler-source model: originals stay with their owner, read-only access, derived data per source in haema's own file. In that sense `haema.sqlite` is one large sidecar holding structure and judgments instead of vectors.
-- Do not copy the local-file model. It keeps two derived copies of every document; haema keeps one raw archive, and only for sources whose retention needs it ([sources.md](sources.md) §2). For Obsidian, point MinSync at the vault itself, or read the vault directly.
-- Reuse MinSync's per-file manifest (size, mtime, content hash) as the pattern for haema's cursors on file sources.
+## 4. Delivery: push and pull
 
-## 4. What haema builds
+### 4.1 Both, because they fail differently
 
-| Component | Role | Note |
+| | Push: haema decides | Pull: the agent decides |
 |---|---|---|
-| Adapters | Read crawler stores read-only and incrementally | AutoRAG uses the wombat CLI only; haema reads `catalog.sqlite3` directly for turn-level pointers |
-| Cursor store | `(source, cursor, extractor_version)` | wombat has no `updated_at`: cursor = `(catalog_key, last sealed turn, mirror_sha256)` |
-| Snapshot store | Revision history of Notion/Obsidian documents | Crawlers keep only the latest version, so revisions are copied: one case of `retain=copy` ([sources.md](sources.md) §2) |
-| Segmenter | Raw records → Episodes | Slack thread, Claude Code request→work→correction→resolution span, document revision diff |
-| Extractor | Episodes → Observations | correction, decision, preference, procedure, fact, open question; typed LLM judgments with thresholds |
-| Compiler (`haema sleep`) | Observations → Claims, edges, entities | Promotion, `supersedes`/`contradicts`/`refines`, scope assignment; rebuildable at any time |
-| Entity/scope resolver | Aliases and scopes | First task: the 85 Claude Code `cwd`s (worktrees included) → repo → project |
-| Review | Markdown mirror (Obsidian-compatible) | Human edits come back as `source=human` observations, the highest authority |
-| Serving | MCP `get_context` / `explain` / `record_feedback`, Claude Code hooks, static export | Hooks inject via `hookSpecificOutput.additionalContext` on `SessionStart` / `UserPromptSubmit` |
-| Feedback and eval | Usage log, corrections as gold | Claim given + user corrected → wrong or ignored; not given → missed recall |
+| Solves | The agent does not know what to ask (Q1, Q2) | Push cannot predict how deep the agent needs to go, or what comes up mid-task (Q3 to Q5) |
+| Fails when | Irrelevant context crowds the window, and the agent learns to ignore all of it | The agent never calls |
+| Cost | Paid on every session, relevant or not | Paid only when used |
+| Fits | A few items of high authority that clearly apply | Depth: evidence, timelines, lookups by topic |
 
-## 5. Block diagram
+**Direction: push little, pull deep.** Push carries the few items the agent could not have known to ask for; pull carries everything else. Both are answered by one serving core (§5), so a channel is only a binding.
+
+### 4.2 Moments
+
+Each step down has a narrower trigger and a smaller budget.
+
+| Moment | Trigger | Direction | Content |
+|---|---|---|---|
+| Session start | The agent begins work in a scope | push | Standing rules for the scope, the current state (what was in progress), and a short index of what else haema knows here |
+| Each request | The person's prompt | push | Claims matched to the request, or nothing |
+| Before an action | The agent is about to do something with consequences: send, schedule, commit, delete | push | The one or two rules that govern that kind of action |
+| On demand | The agent calls | pull | Anything in §4.5 |
+| After a correction | The person corrects the agent | write-back | Feedback (§4.6) |
+
+"Before an action" is where the Monday example fires: the rule arrives when the calendar event is about to be created, not twenty turns earlier. It comes after the first two (**open**: which hosts expose such a moment).
+
+The index delivered at session start is what makes pull work, because an agent calls a tool only when it knows there is something to ask about. Agent skills use the same progressive disclosure: a one-line description is always in context, and the body is loaded on demand.
+
+### 4.3 Channels
+
+A moment belongs to the design. A channel is how one host happens to expose it.
+
+| Channel | Direction | Reach | Strength and limit |
+|---|---|---|---|
+| Static export into the host's instruction file | push, static | Any agent that reads an instruction file | No runtime dependency. Stale between exports and not task-specific, so it fits standing rules only |
+| Lifecycle hooks | push, dynamic | Hosts that have hooks | Hits the exact moment. Host-specific, and must answer within the host's time limit |
+| MCP tools | pull | Any MCP client | Portable. The agent has to choose to call |
+| MCP server instructions and tool descriptions | push, static, tiny | Any MCP client | The only push available without hooks: tells the agent when to call |
+| MCP resources and prompts | pull, started by the person | Client support is uneven | Lets the person attach a briefing by hand |
+| CLI | both | Anything with a shell; the person | The same core. Hooks and scripts call it |
+| Packaged procedure (agent skill) | index pushed, body pulled | Hosts that have skills | A candidate form for procedural claims (**open**) |
+
+First binding, Claude Code: hooks for session start and each request, MCP for pull. A host with neither hooks nor MCP still gets the static export.
+
+### 4.4 Rules for push
+
+Push spends the agent's context whether or not it helps, so it is held to stricter rules than pull.
+
+1. **Silence is a valid answer.** If nothing clears the bar, nothing is injected.
+2. **Fixed budget per moment.** Ordered by authority, then relevance. What does not fit is left for pull.
+3. **Cheap at delivery time.** Selection is a lookup over material compiled ahead of time and returns within the host's time limit. Interpretation belongs to consolidation (§7).
+4. **Labeled.** The agent can tell what the person confirmed from what haema inferred.
+5. **Addressable.** Every item carries an id, so the agent can ask why (`explain`) and a later correction can be attributed to it.
+6. **No repeats** within a session, except after the host compacts its context.
+7. **Filtered** by the disclosure policy (§5) before anything else.
+
+### 4.5 The pull surface
+
+Tools are shaped by the consumer's question, not by haema's tables: no `list_claims`, no query language. They are few, because every tool description is itself always-on context and one more choice for the agent. Names are provisional.
+
+| Tool | Answers | Takes | Returns |
+|---|---|---|---|
+| `get_context` | Q1, Q2 | What the agent is about to do, or a topic; a scope (default: where the agent is) | A briefing: ranked claims with why, scope and authority |
+| `get_state` | Q3 | A scope and a time window | What is in progress, recent decisions, what was left unfinished, what is coming up |
+| `explain` | Q5 | An item id | The evidence chain: claim → observations → episodes → pointers to the originals |
+| `record_feedback` | Q6 | An item id or none; a verdict (helpful, wrong, ignored, missing); a note | Nothing; it adds an observation |
+| `lookup` (later) | Q4 | A person, project, repo or other entity | What haema knows about it |
+| `note` (later) | Q6 | A statement and a scope | Nothing; "remember this" becomes an observation |
+
+Every answer states the authority and the as-of time of each item and gives its id. Reads change nothing except the delivery log. Writes only add observations (§4.6).
+
+Not offered: search over originals. `explain` returns pointers to the original messages, and a search tool the person already runs can take it from there.
+
+**Open:** whether `lookup` and `note` earn their own tools or fold into `get_context` and `record_feedback`. Lean: start with the first four.
+
+### 4.6 Write-back
+
+| From | How | Becomes |
+|---|---|---|
+| The agent | `record_feedback`, `note` | An observation whose source is the agent. It never edits a claim directly |
+| The person | The review surface: an editable view of the claims | A human judgment, the highest authority |
+| Nobody | A later session shows the person correcting something that no one reported | An observation found by consolidation (§7) |
+
+## 5. Serving contract
+
+Every channel calls one core with the same request and gets the same kind of answer.
+
+```text
+request   consumer · scope · moment · task or topic (optional) · budget
+briefing  items in order · as-of time · index of what else is known · briefing id
+item      statement · kind · authority · why · scope and exceptions · validity · id
+```
+
+The core resolves the scope from where the agent is (a directory, a repo, a channel, a person), selects claims and state that apply there and are valid now, filters them by the disclosure policy, ranks by authority, relevance and recency, fits the result to the budget, renders it for the channel, and logs the delivery.
+
+**Disclosure.** Memory is stored locally, but a briefing leaves the machine: an agent sends its context to whoever runs its model. The serving core is therefore the one place where haema releases memory to agents, and the policy is applied there. An agent that reads haema's files directly bypasses it; how the store is protected is still open ([decisions.md](decisions.md)). Each claim inherits a sensitivity from its sources (a family chat is not a team channel), each consumer has a clearance, and a claim can be disclosed with its reason or its evidence withheld: a work agent may learn "no meetings before 10 on Mondays" without learning why. The policy model is **open**.
+
+**Delivery log.** Every briefing is recorded: which items, to which consumer, at which moment. The log makes corrections attributable (§9), prevents repeats, and lets the person audit what was disclosed.
+
+## 6. Memory model
+
+The model follows from what serving needs.
+
+| Serving needs | So memory holds |
+|---|---|
+| Cheap selection by "where am I and what am I doing" | Claims compiled ahead of time, each with a scope and the kind of task or action it applies to |
+| Ordering by trust | An authority and a confidence per claim |
+| An answer to "why, and how sure" | An evidence chain down to the originals |
+| Fresh state | Time on everything: when it was observed, from when to when it holds, what superseded it |
+| A scope for "here" | Entities and scopes (people, projects, repos, channels) with their aliases |
+| Corrections that outrank inference | Human judgments, kept apart from anything derived |
+| A disclosure policy | A sensitivity inherited from the sources |
+
+The layers, from raw to served:
+
+- **Record**: one original item, not interpreted, with a stable pointer to the original.
+- **Episode**: what happened, kept whole. A thread, a request-to-resolution span of an agent session, one change to a calendar event, one revision of a document.
+- **Observation**: one signal inside an episode. A correction, a decision, a stated preference, a demonstrated procedure, a repeated choice, a fact, an open question.
+- **Claim**: what holds, and where. A short statement with its why, its exceptions, its scope, its validity and links to every observation behind it. A claim is a **fact**, a **norm** (a preference, a convention, a decision) or a **procedure**.
+- **State**: what is going on now. A view over recent episodes and time-bound claims: in progress, left unfinished, coming up. It always carries an as-of time.
+- **Entities and scopes**: who and what the rest refers to, and where a claim applies.
+- **Edges** between claims: supersedes, contradicts, refines.
+
+**Speaker.** Every observation and claim records whose it is: the person, someone else, an agent, or a tool. What others said is kept when it is relevant to the person, and it is served with its speaker ("the team lead set commit messages in English"), never restated as the person's own. An agent may act on it as context.
+
+**Authority.** A claim the person confirmed is a **rule**, one seen again and again is a **default**, and one inferred once is a **hint**. Only the person's own signals reach rule or default: what they said, did, followed or confirmed, including an agreement they took part in. A note written by an agent stays a hint until the person confirms it. Serving orders by authority before relevance.
+
+**Never re-derived:** records and the person's judgments. Everything else is derived and can be rebuilt from those two.
+
+## 7. Consolidation
+
+`haema sleep` turns new records into episodes, observations, claims and state. Named after what the hippocampus does during sleep, it runs between sessions, not during them.
+
+1. **Ahead of time.** Delivery has to be cheap (§4.4), so interpretation happens before the agent asks.
+2. **Incremental.** Only what changed is processed again. The cost follows the change, not the size of the history.
+3. **Rebuildable and versioned.** Every derived item records which version of the logic produced it. Changing the logic re-derives the items it affects and nothing else.
+4. **Human judgments survive.** A rebuild never drops or overrides what the person confirmed, edited or rejected.
+5. **Promotion is gated.** An observation becomes a claim through repetition across episodes or through the person's confirmation. A contradiction is recorded as one, not resolved silently.
+6. **Evidence is assigned by the pipeline.** A model may cite only ids it was given; a link it invents is dropped.
+7. **Forgetting is deliberate.** A claim ages out or is superseded. An original that disappears does not erase what was learned from it; the person asking to forget does, and that deletion reaches everything derived.
+8. **Processing follows the source.** Data is stored only on the person's machine, but interpreting it takes a language model, and what is sent to a model cannot be recalled. Each source therefore names the model that may read it. The default is a frontier model; a source can be held, captured but not interpreted, until a local model is ready. The model is part of the logic version (3), so moving a source to a local model re-derives what came from it.
+
+The steps are segment (records → episodes), extract (episodes → observations), consolidate (observations → claims, edges, state) and resolve (entities and scopes). Frontier models come first, so that whether the idea works is settled before the quality of local models becomes the question; local models follow. Prompts and thresholds are left to implementation.
+
+## 8. Capture
+
+The contract every source adapter meets:
+
+1. **Read-only.** Originals are never written.
+2. **Incremental and idempotent.** A run picks up only what is new, and running it twice changes nothing.
+3. **No interpretation.** Capture keeps every original item, including kinds haema does not understand yet. Interpretation lives in consolidation and can be run again.
+4. **Stable pointers.** Every record can be traced back to the exact original item.
+5. **Retention follows the source.** Content is copied when the original can disappear or keeps no history, and referenced by pointer when the owning tool keeps it durably.
+6. **Isolated failure.** One source failing does not stop the others.
+
+How an adapter reads its source (another tool's local store, plain files, an API) is its own business. A source is worth reading when it carries the signals in §6: corrections, decisions, preferences, procedures, changes of state. The source groups and the working draft of the ingestion model are in [sources.md](sources.md).
+
+## 9. The loop: corrections and evaluation
+
+When the person corrects an agent, the delivery log answers one question: did the agent have a claim for this?
+
+| The agent had | Meaning | What changes |
+|---|---|---|
+| The right claim, and ignored it | Delivery failed | The briefing: the moment, the wording, the budget |
+| A wrong claim | Memory was wrong | The claim loses confidence or is superseded |
+| No claim | A gap in recall | A new observation |
+
+Each correction is both evidence and an evaluation case. The three rates above, plus how much of what was pushed was used, are the measures haema is judged by. Retrieval quality is not one of them.
+
+## 10. Block diagram
 
 ```mermaid
 flowchart LR
-  subgraph SRC["Crawler stores (read-only)"]
-    S1["slacrawl<br/>SQLite"]
-    S2["wombat<br/>catalog.sqlite3"]
-    S3["minsync<br/>Obsidian vault"]
-    S4["notcrawl<br/>SQLite"]
+  SRC["Sources<br/>agent sessions, chats, mail,<br/>calendar, notes<br/>(owned by other tools)"]
+  CAP["Capture<br/>read-only, incremental,<br/>no interpretation"]
+
+  subgraph MEM["Memory (on the person's machine)"]
+    REC[("Records<br/>pointers to originals")]
+    HUM[("Human judgments<br/>never re-derived")]
+    DER[("Episodes, observations, claims<br/>state, entities and scopes<br/>(derived)")]
+    LOG[("Delivery and feedback log")]
   end
 
-  subgraph ING["Ingest"]
-    AD["Adapters<br/>(read-only ATTACH,<br/>from AutoRAG sidecar)"]
-    CUR[("Cursors")]
-    SNAP[("Doc snapshots")]
+  SLP["Consolidation<br/>haema sleep<br/>ahead of time, incremental"]
+  LLM["Extraction model<br/>frontier first, local later"]
+  CORE["Serving core<br/>select, disclose,<br/>rank, budget"]
+
+  subgraph CH["Channels"]
+    PUSH["Push<br/>hooks, static export"]
+    PULL["Pull<br/>MCP tools, CLI"]
   end
 
-  subgraph MEM["haema.sqlite (one file)"]
-    EP[("Episodes<br/>immutable")]
-    OB[("Observations<br/>append-only")]
-    CL[("Claims + edges<br/>derived")]
-    EN[("Entities / scopes")]
-    UL[("Usage + feedback log")]
-  end
+  AG["Agents"]
+  ME["The person<br/>review surface"]
 
-  subgraph SLEEP["haema sleep (compile)"]
-    SEG["Segmenter"]
-    EXT["Extractor<br/>(typed LLM judgments)"]
-    CMP["Compiler<br/>promote / supersede / scope"]
-    RES["Entity resolver"]
-  end
-
-  subgraph SERVE["Serve"]
-    MCP["MCP: get_context<br/>explain / record_feedback"]
-    HK["Claude Code hooks<br/>SessionStart / UserPromptSubmit"]
-    EXP["Static export<br/>CLAUDE.md / AGENTS.md"]
-  end
-
-  MD["Markdown mirror<br/>(human review)"]
-  ARAG["autorag-mcp<br/>(optional raw search)"]
-  AG["Agents<br/>Claude Code, others"]
-
-  S1 & S2 & S3 & S4 --> AD
-  AD <--> CUR
-  AD --> SNAP
-  AD --> SEG --> EP --> EXT --> OB --> CMP --> CL
-  RES --> EN
-  EN -.-> CMP
-  CL <--> MD
-  MD -- "human judgments" --> OB
-  CL --> MCP & HK & EXP --> AG
-  ARAG -.-> MCP
-  AG -- "corrections, usage" --> UL
-  UL -.-> OB
-  S2 -. "later sessions show corrections" .-> UL
+  SRC --> CAP --> REC --> SLP --> DER
+  HUM --> SLP
+  SLP -. "content, by source policy" .-> LLM
+  DER --> CORE
+  CORE --> PUSH & PULL
+  PUSH & PULL --> AG
+  CORE --> LOG
+  AG -- "feedback, notes" --> LOG
+  LOG -- "corrections as evidence" --> SLP
+  DER <--> ME
+  ME -- "confirm, edit, delete" --> HUM
 ```
 
 Principles:
 
-1. Immutable layers (episodes, observations, human judgments) are separate from derived layers (claims). Recompiling never loses a human judgment.
-2. The harness records evidence chains (claim → observation → episode → source pointer). Paths or ids written by an LLM are not trusted.
-3. Retention follows the source: raw content is copied when the original can disappear or keeps no history (coding-agent sessions, calendar snapshots, document revisions) and referenced by pointer when the owning tool keeps it durably (Slack). The choice per source group is in [sources.md](sources.md). Embeddings are not copied.
+1. **Outside-in.** A part exists because a consumer needs it.
+2. **Roles before tools.** Each part is a contract. What fills it can be replaced without touching the others.
+3. **Originals are read-only** and stay with their owners.
+4. **Records and human judgments are never re-derived.** Everything else can be rebuilt from them.
+5. **Nothing is served without a trace** to its originals, and the trace is recorded by the pipeline, not written by a model.
+6. **The person outranks inference, and only the person's own signals make rules.** Everything relevant to the person is kept with its speaker; what others said is served as theirs, never as the person's own (§6).
+7. **Content leaves the machine at two points only: extraction and serving.** Extraction follows the model policy of each source (§7). Serving applies the disclosure policy and logs what it sent (§5).
 
-## 6. Experiment notes: Claude Code sessions via wombat
+## 11. Roles and what fills them
 
-Ran `wombat sync --agent claude-code --data-dir <scratch>` (no index) on 2026-12-15: 285 sessions, 14,858 turns, 3,393 user turns, sync in about 5 s.
+| Role | Contract | References today |
+|---|---|---|
+| Capture | §8 | AutoRAG (many local sources, read in place); CocoIndex (source connectors) |
+| Consolidation | §7 | CocoIndex (incremental recompute, lineage); AutoRAG (evidence ids owned by the harness, typed judgments); agent-memory research |
+| Extraction model | §7, set per source | A frontier model first; local models later |
+| Memory | §6 | Agent-memory research (episodic-to-semantic consolidation, validity over time) |
+| Serving core | §5 | haema's own |
+| Channels | §4 | MCP, host hooks, instruction files, agent skills |
+| Search over originals (delegated) | Pointers out, passages back | Any local search the person runs; AutoRAG is one |
+| Review surface | §4.6 | **open** |
 
-| Finding | Consequence for haema |
-|---|---|
-| 208 of 3,393 `role=user` turns are compaction summaries ("This session is being continued…") | Filter them out before segmenting; they are not the user's words, but they do mark a session boundary |
-| Assistant turns are text only: tool calls and results are not in the mirror (3 of 11,465 turns mention `tool_use`) | The "work" part of an episode has no file or command record. Read the original jsonl via `source_offset_json` when it is needed |
-| No subagent transcripts in `source_path` (all `projects/<dir>/<uuid>.jsonl`) | Subagent work is invisible. Acceptable for MVP |
-| 1,229 user turns are under 20 characters; many are answers to an agent's question ("A", "18", "좋아") | The classifier must read the preceding assistant turn; a short turn alone is not a correction |
-| 265 of 3,115 gaps between consecutive user turns exceed 30 min (8.5%) | A time gap is a usable cheap boundary signal |
-| A sampled design session was one long request with a stream of refinements ("show repo before branch", "big concept → small concept") | Refinements inside one request are where preferences live. An episode should keep request→refinement→agreement together, not split at each correction |
+AutoRAG is where this project started and a few of its files are vendored, but it is one option for the capture and delegated-search roles and a source of patterns for consolidation. Nothing above depends on it. Notes on each reference, and the list still to be reviewed, are in [references.md](references.md).
 
-Not yet checked: Slack (`slacrawl sync --source wiretap` waits for Full Disk Access), Obsidian via minsync, Notion.
+## 12. Build order (proposal)
 
-## 7. Decided
+The outside-in direction applies to the order of work as well.
 
-- Language: TypeScript on Node ≥ 24 (`node:sqlite`), Bun for installs and scripts, Biome and vitest, matching AutoRAG's tooling. The reusable AutoRAG code is TypeScript and the MCP SDK is first-class there.
-- AutoRAG reuse: vendor selected files at a release tag (`vendor/autorag/`), never merge upstream. An `upstream` remote fetches tags into `refs/upstream-tags/*` only, and `scripts/upstream-diff.sh` shows what changed in the tracked files.
-
-## 8. Open decisions
-
-- **Episode boundaries** for Claude Code: proposal is rule boundaries (session, compaction, `/clear`, 30-min gap, cwd change) plus per-user-turn classification (`new_task / correction / continuation / answer / approval`); episode id includes `segmenter_version`; observations point at raw turn ranges so re-segmenting does not orphan human judgments.
-- Observation and Claim as two layers (leaning: yes).
-- Scope model: hierarchy (global / project / repo / channel) vs tags.
-- Confirmation: human review of everything vs automatic promotion above a threshold.
-- Whether "local only" includes LLM extraction.
-- First consumer: Claude Code (leaning yes).
+1. **Serve claims written by hand.** A small set, delivered through the real channels: push at session start, `get_context`, `explain`. This tests §4 and §5 before any pipeline exists: whether an agent follows a briefing at all, how much fits, what gets ignored.
+2. **Close the loop.** The delivery log and `record_feedback`, so a correction can be attributed.
+3. **One source end to end.** Coding-agent sessions first: the data is on disk and the first consumer is also the source, so its corrections come back by themselves ([sources/coding-agents.md](sources/coding-agents.md)).
+4. **More sources**, one group at a time, each justified by a briefing it would improve.
