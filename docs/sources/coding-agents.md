@@ -48,7 +48,7 @@ Status: draft, 2026-12-15. Sources: Claude Code, Codex, Grok. The common ingesti
 | Episode | a request→refinement→resolution span; boundaries: session start, `/clear`, compaction, 30-min gap, cwd change | "add the sources doc", turns 12–58 |
 | Nodes | `cwd`, `gitBranch`, tool paths | `worktree` → `repo` → `project`, `branch`, `file`, `agent` |
 | Observations (later, LLM) | user turns read with the preceding assistant turn; denied permissions; reverted edits | correction: "write repo docs in English" |
-| Serving (first slice) | MCP `get_state`, `get_context`, `explain` over episodes in the current scope | what was left unfinished in this repo |
+| Serving (first slice) | push at session start ([../architecture.md](../architecture.md) §4.2, §12), then MCP `get_state`, `get_context`, `explain` over episodes in the current scope | what was left unfinished in this repo |
 
 ## Findings from an earlier wombat run
 
@@ -68,5 +68,4 @@ Ran `wombat sync --agent claude-code --data-dir <scratch>` (no index) on 2026-12
 - Codex: copy all 12 GB or from a cut-off date. zstd should shrink jsonl several times; measure first.
 - Grok: whether `chat_history.jsonl` is append-only or rewritten (rewind points exist), which decides the cursor.
 - How a project is identified from a cwd: git remote, repo root, or workbranch task folder.
-- Episode boundaries. Proposal: rule boundaries (session, compaction, `/clear`, 30-min gap, cwd change) plus a classification of each user turn (`new_task / correction / continuation / answer / approval`); the episode id includes `segmenter_version`; observations point at raw turn ranges, so re-segmenting does not orphan human judgments.
-- Whether the first slice pushes `get_state` at session start, as [../architecture.md](../architecture.md) §4.2 intends, or stays pull-only until the hook exists.
+- Episode boundaries. Proposal: rule boundaries (session, compaction, `/clear`, 30-min gap, cwd change) plus a classification of each user turn (`new_task / correction / continuation / answer / approval`); the episode id includes `segmenter_version`; observations point at raw turn ranges, so re-segmenting can rebuild episodes from the same records. Raw ranges alone do not keep human judgments attached once claims are rebuilt: what judgments attach to, and how they are remapped, is still open ([../decisions.md](../decisions.md)).
