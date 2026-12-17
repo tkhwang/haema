@@ -6,6 +6,8 @@ Status: living document, 2026-12-16. What is still to be decided about the desig
 
 Each has a constraint already stated in [architecture.md](architecture.md); the mechanism waits until there is something to measure. Section numbers below refer to that page.
 
+- **Memory model (after research):** the whole of §6 is a hypothesis: what serving needs from memory, the layers (record, episode, observation, claim), the claim kinds (fact, norm, procedure) and the authority levels (rule, default, hint). Redefine it after studying how unstructured data is structured, in papers and in industry practice. The other open items below that depend on §6 wait for it.
+
 - **Direct access to the store (to study):** an agent with a shell can read haema's files and bypass the disclosure policy (§5). Whether the store is protected from agents, and how, or the disclosure promise is limited to what haema hands out. Decide before a sensitive source is interpreted.
 - **Host memory (important):** how haema relates to what agent hosts already keep (instruction files such as `CLAUDE.md` and `AGENTS.md`, a host's own memory): read it as a source, write to it as a channel, or both, and which one wins when they differ. These files hold rules the person wrote, so they are likely the best first source; but some are committed and shared with a team, so writing to them can leak personal memory. Decide before the first static export.
 - **What human judgments attach to.** Claims are rebuilt, but confirmations, edits, rejections and the delivery log point at them. Constraint: a rebuild never drops or overrides a judgment (§7, 4).
@@ -21,7 +23,7 @@ Each has a constraint already stated in [architecture.md](architecture.md); the 
 - **Review surface:** its form. An editable Markdown mirror is the current idea.
 - **Timing and cost:** how fresh state must be, how often consolidation runs, and the time and token budgets of push and extraction. Constraint: haema never blocks the agent host when it is slow or down.
 
-Treated as settled by the rest of the repository: observation and claim are two layers (the README and the concept figure are built on them), and the first consumer is Claude Code ([sources/coding-agents.md](sources/coding-agents.md)).
+Treated as settled by the rest of the repository: the first consumer is Claude Code ([sources/coding-agents.md](sources/coding-agents.md)). The README and the concept figure still show observation and claim as two layers; they follow the memory model when it is redefined.
 
 ## Decision Log
 
@@ -32,3 +34,6 @@ Treated as settled by the rest of the repository: observation and claim are two 
 - 2026-12-16 · Q5 [1] Relation to host memory → Deferred and marked important; decide before the first static export · Needs hands-on experience with how these files are used and shared
 - 2026-12-16 · Q6 [1] Sharing boundary → Personal and local first: one person's memory, stored on one machine for now; team sharing is a non-goal · haema is the memory organ of one person's brain
 - 2026-12-16 · Q7 [1] Direct access to the store → Deferred for further study; decide before a sensitive source is interpreted · The options for protecting local files from agents need research first
+- 2026-12-17 · Q8 [1] Legal domain and haema → The subject stays one person; the tacit-knowledge method is domain-neutral, and legal practice is the second domain it is checked against, after coding. Public legal knowledge (statutes, case law) is a non-goal, studied only for how it represents norms, validity and authority · A legal agent is a work-domain interest of the person; a practitioner's tacit knowledge has the same shape as a developer's conventions
+- 2026-12-17 · Q9 [1] Reopen the memory model → Yes, all of §6: the serving needs, the layers, the claim kinds and the authority levels are hypotheses, redefined after studying papers and industry practice on structuring unstructured data. Delivery (§4, §5) stays as it is · The person wants to decide the structure with a deeper understanding of the field, not before it
+- 2026-12-17 · Q10 [2] Where research notes live → `docs/research/`, one note per topic, written in Korean with technical terms kept in the original; conclusions are summarized in English in [references.md](references.md) · The notes are for learning; design documents keep the English convention and link to the notes as evidence
