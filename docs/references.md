@@ -1,6 +1,6 @@
 # haema references (draft)
 
-Status: draft, 2026-12-16. What haema learns from other systems, organized by the role each could fill in [architecture.md](architecture.md) §11. Nothing on this page is a dependency of the architecture: every entry is one candidate way to fill a role, and the choice is expected to change as more is reviewed.
+Status: draft, 2026-12-16. What haema learns from other systems, organized by the role each could fill in [architecture.md](architecture.md) §11. Nothing on this page is a dependency of the architecture: every entry is one candidate way to fill a role, and the choice is expected to change as more is reviewed. Detailed study notes, in Korean, are in [research/](research/); this page keeps their conclusions in English.
 
 ## 1. By role
 
