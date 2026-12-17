@@ -1,6 +1,6 @@
 # 비정형 데이터 구조화: 참고 자료
 
-상태: 초안, 2026-12-17. architecture §6(memory model)을 다시 정의하기 전에 읽을 자료입니다. 이 저장소에서 세 agent(claude, codex, grok)가 토론해 고른 목록([토론 기록](../tasks/study-curriculum/debates/study-topics.md))과, 다른 agent가 따로 쓴 학습 경로 보고서를 하나로 합쳤습니다. 커리큘럼(순서와 분량)은 이 문서를 보고 정합니다(토론 기록의 Synthesis에 후보안이 있습니다).
+상태: 초안, 2026-12-17. architecture §6(memory model)을 다시 정의하기 전에 읽을 자료입니다. 세 agent(claude, codex, grok)가 토론해 고른 목록과, 다른 agent가 따로 쓴 학습 경로 보고서를 하나로 합쳤습니다. 커리큘럼(순서와 분량)은 이 문서를 보고 정합니다. 토론 기록과 그 결론의 커리큘럼 후보안은 commit `2aaa6fc5`의 `docs/tasks/study-curriculum/`에 남아 있습니다.
 
 ## 읽는 법
 
