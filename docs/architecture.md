@@ -22,12 +22,14 @@ Facts and state can at least be looked up once an agent knows where to look. Tac
 2. Deliver the part that matters for the task, at the moment it matters, small enough to be read and followed.
 3. Improve from the person's corrections.
 4. Keep the person in control: everything haema believes can be inspected, corrected and deleted, and it is stored only on their machine. For now that is one machine; memory kept across several of the person's own machines is left for later, and every record already names the machine it came from.
+5. Work across the person's domains. The subject is always one person, but the method (extracting tacit knowledge from corrections, repetitions and refusals, promoting it to claims with scope, reason and evidence, and delivering it) is domain-neutral. A domain contributes only its vocabulary and schema extensions, its sources, and the actions whose consequences a rule governs. Coding work comes first; legal practice is the second domain the method is checked against, because its tacit knowledge (how a practitioner reviews a contract, drafts a brief, reads a court) has the same shape as a developer's conventions.
 
 **Non-goals**
 
 - Search over personal data. Finding a passage is a different product; haema delegates it (§4.5).
 - An archive. Originals stay with the tools that own them.
 - An agent. haema does not act; it informs agents that do.
+- Structuring public domain knowledge, such as statutes and case law. It is the same for everyone and is the world a model already knows or can look up. haema learns from how such fields represent norms, validity over time and authority, but structures only what is the person's own.
 - Shared memory. haema is one person's memory, as the hippocampus is one person's organ: personal and local first. A team's memory is a different product.
 - A commitment to one retrieval stack, crawler set, model or agent host. Each is one way to fill a role (§11).
 
@@ -165,6 +167,8 @@ The core resolves the scope from where the agent is (a directory, a repo, a chan
 **Delivery log.** Every briefing is recorded: which items, to which consumer, at which moment. The log makes corrections attributable (§9), prevents repeats, and lets the person audit what was disclosed.
 
 ## 6. Memory model
+
+> **Hypothesis, to be revisited after research.** Everything in this section, including the list of what serving needs, the layers, the claim kinds and the authority levels, is a working hypothesis written before studying how unstructured data is structured (information extraction, ontologies, knowledge graphs, agent memory). It is redefined once that study is done ([decisions.md](decisions.md)).
 
 The model follows from what serving needs.
 
